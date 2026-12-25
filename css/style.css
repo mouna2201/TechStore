@@ -927,12 +927,12 @@ a {
     border: none;
     background: #F5F7FA;
     color: #101828;
->>>>>>> 2fe9f95 (product-details)
+    
     cursor: pointer;
     transition: 0.3s;
 }
 
-<<<<<<< HEAD
+
 .category-tab i {
     margin-right: 7px;
 }
@@ -1062,7 +1062,7 @@ a {
     .compare-table {
         min-width: 600px;
     }
-=======
+
 .quantity-control button:hover {
     background: #3867FF;
     color: white;
@@ -1084,7 +1084,7 @@ a {
     -webkit-appearance: none;
     margin: 0;
 }
-
+}
 
 /* PRODUCT ACTIONS */
 
@@ -1298,7 +1298,7 @@ a {
         gap: 7px;
     }
 
->>>>>>> 2fe9f95 (product-details)
+
 }
 
    
@@ -1471,5 +1471,3 @@ details p {
     font-weight: 600;
     font-size: 13px;
 }
-
-
