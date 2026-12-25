@@ -1,24 +1,29 @@
 
-// ============================================
-// TECHSTORE - PRODUCT DETAILS
-// ============================================
+/* ==========================================
+   TECHSTORE - PRODUCT DETAILS
+   Improved Version
+========================================== */
+
+"use strict";
+
+// ==========================================
+// 1. GET PRODUCT FROM URL
+// ==========================================
+
+const productUrlParams = new URLSearchParams(window.location.search);
+
+const productId = productUrlParams.get("id");
+
+const selectedProduct = Array.isArray(products)
+    ? products.find(product =>
+        String(product.id) === String(productId)
+    )
+    : null;
 
 
-// 1. GET PRODUCT ID FROM URL
-
-const urlParams = new URLSearchParams(window.location.search);
-
-const productId = Number(urlParams.get("id"));
-
-const selectedProduct = products.find(
-    product => product.id === productId
-);
-
-
+// ==========================================
 // 2. PRODUCT DESCRIPTIONS AND SPECIFICATIONS
-
-// Illustrative academic demo data.
-// Verify manufacturer specifications before using them as real offers.
+// ==========================================
 
 const productInformation = {
 
@@ -169,9 +174,30 @@ const productInformation = {
 };
 
 
-// 3. FORMAT PRICE
+// ==========================================
+// 3. HELPER FUNCTIONS
+// ==========================================
 
-function formatPrice(price) {
+function escapeDetailHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+
+    });
+
+}
+
+
+function formatProductDetailPrice(price) {
 
     return Number(price).toLocaleString("en-US", {
         minimumFractionDigits: 3,
@@ -181,33 +207,68 @@ function formatPrice(price) {
 }
 
 
-// 4. DISPLAY PRODUCT
+// ==========================================
+// 4. DISPLAY PRODUCT NOT FOUND
+// ==========================================
+
+function displayProductNotFound() {
+
+    const container = document.getElementById("productDetails");
+
+    if (!container) return;
+
+    container.innerHTML = `
+
+        <div class="product-not-found">
+
+            <i class="bi bi-exclamation-circle"></i>
+
+            <h2>Product Not Found</h2>
+
+            <p>
+                The product you are looking for does not exist.
+            </p>
+
+            <a href="shop.html" class="btn-primary-custom">
+                Back to Shop
+            </a>
+
+        </div>
+
+    `;
+
+    const specifications = document.getElementById(
+        "productSpecifications"
+    );
+
+    const related = document.getElementById("relatedProducts");
+
+    if (specifications) specifications.innerHTML = "";
+
+    if (related) related.innerHTML = "";
+
+    const breadcrumb = document.getElementById("breadcrumbProduct");
+
+    if (breadcrumb) breadcrumb.textContent = "Product Not Found";
+
+    document.title = "Product Not Found | TechStore";
+
+}
+
+
+// ==========================================
+// 5. DISPLAY PRODUCT DETAILS
+// ==========================================
 
 function displayProduct() {
 
     const container = document.getElementById("productDetails");
 
+    if (!container) return;
+
     if (!selectedProduct) {
 
-        container.innerHTML = `
-            <div class="product-not-found">
-
-                <i class="bi bi-exclamation-circle"></i>
-
-                <h2>Product Not Found</h2>
-
-                <p>The product you are looking for does not exist.</p>
-
-                <a href="shop.html" class="btn-primary-custom">
-                    Back to Shop
-                </a>
-
-            </div>
-        `;
-
-        document.getElementById("productSpecifications").innerHTML = "";
-
-        document.getElementById("relatedProducts").innerHTML = "";
+        displayProductNotFound();
 
         return;
 
@@ -215,13 +276,27 @@ function displayProduct() {
 
     const details = productInformation[selectedProduct.id];
 
-    document.title = selectedProduct.name + " | TechStore";
+    if (!details) {
 
-    document.getElementById("breadcrumbProduct").textContent =
-        selectedProduct.name;
+        displayProductNotFound();
 
+        return;
 
-    // DISPLAY HTML
+    }
+
+    const name = escapeDetailHTML(selectedProduct.name);
+    const category = escapeDetailHTML(selectedProduct.category);
+    const brand = escapeDetailHTML(selectedProduct.brand);
+    const image = escapeDetailHTML(selectedProduct.image);
+    const badge = escapeDetailHTML(selectedProduct.badge);
+
+    document.title = `${name} | TechStore`;
+
+    const breadcrumb = document.getElementById("breadcrumbProduct");
+
+    if (breadcrumb) {
+        breadcrumb.textContent = selectedProduct.name;
+    }
 
     container.innerHTML = `
 
@@ -235,13 +310,14 @@ function displayProduct() {
 
                     ${selectedProduct.badge ? `
                         <span class="product-tag">
-                            ${selectedProduct.badge}
+                            ${badge}
                         </span>
                     ` : ""}
 
                     <img
-                        src="${selectedProduct.image}"
-                        alt="${selectedProduct.name}"
+                        src="${image}"
+                        alt="${name}"
+                        loading="eager"
                     >
 
                 </div>
@@ -254,11 +330,11 @@ function displayProduct() {
             <div class="col-lg-6">
 
                 <span class="product-category">
-                    ${selectedProduct.category}
+                    ${category}
                 </span>
 
                 <h1 class="product-detail-title">
-                    ${selectedProduct.name}
+                    ${name}
                 </h1>
 
                 <div class="product-detail-rating">
@@ -270,7 +346,7 @@ function displayProduct() {
                 </div>
 
                 <h2 class="product-detail-price">
-                    ${formatPrice(selectedProduct.price)}
+                    ${formatProductDetailPrice(selectedProduct.price)}
                 </h2>
 
                 <div class="stock-status">
@@ -282,14 +358,14 @@ function displayProduct() {
                 </div>
 
                 <p class="product-description">
-                    ${details.description}
+                    ${escapeDetailHTML(details.description)}
                 </p>
 
                 <div class="product-brand">
 
                     <strong>Brand:</strong>
 
-                    ${selectedProduct.brand}
+                    ${brand}
 
                 </div>
 
@@ -304,26 +380,29 @@ function displayProduct() {
 
                     <div class="quantity-control">
 
-                        <button type="button"
+                        <button
+                            type="button"
                             id="decreaseQuantity"
-                            aria-label="Decrease quantity">
-
+                            aria-label="Decrease quantity"
+                        >
                             <i class="bi bi-dash"></i>
-
                         </button>
 
-                        <input type="number"
+                        <input
+                            type="number"
                             id="productQuantity"
                             value="1"
                             min="1"
-                            max="99">
+                            max="99"
+                            step="1"
+                        >
 
-                        <button type="button"
+                        <button
+                            type="button"
                             id="increaseQuantity"
-                            aria-label="Increase quantity">
-
+                            aria-label="Increase quantity"
+                        >
                             <i class="bi bi-plus"></i>
-
                         </button>
 
                     </div>
@@ -335,9 +414,11 @@ function displayProduct() {
 
                 <div class="product-detail-actions">
 
-                    <button type="button"
+                    <button
+                        type="button"
                         class="detail-add-cart"
-                        id="detailAddCart">
+                        id="detailAddCart"
+                    >
 
                         <i class="bi bi-bag-plus"></i>
 
@@ -345,10 +426,13 @@ function displayProduct() {
 
                     </button>
 
-                    <button type="button"
+                    <button
+                        type="button"
                         class="detail-wishlist"
                         id="detailWishlist"
-                        aria-label="Add to wishlist">
+                        aria-label="Add to wishlist"
+                        aria-pressed="false"
+                    >
 
                         <i class="bi bi-heart"></i>
 
@@ -384,145 +468,202 @@ function displayProduct() {
 
     `;
 
+    initializeQuantityControls();
 
-    // QUANTITY CONTROLS
+    initializeProductActions();
+
+    updateProductWishlistButton();
+
+}
+
+
+// ==========================================
+// 6. QUANTITY CONTROLS
+// ==========================================
+
+function initializeQuantityControls() {
 
     const quantityInput = document.getElementById("productQuantity");
 
-    document.getElementById("increaseQuantity").addEventListener("click", () => {
+    const increaseButton = document.getElementById("increaseQuantity");
+
+    const decreaseButton = document.getElementById("decreaseQuantity");
+
+    if (!quantityInput || !increaseButton || !decreaseButton) return;
+
+    function normalizeQuantity() {
+
+        const value = Math.floor(Number(quantityInput.value));
 
         quantityInput.value = Math.min(
             99,
-            Number(quantityInput.value || 1) + 1
+            Math.max(1, Number.isFinite(value) ? value : 1)
+        );
+
+    }
+
+    increaseButton.addEventListener("click", function() {
+
+        normalizeQuantity();
+
+        quantityInput.value = Math.min(
+            99,
+            Number(quantityInput.value) + 1
         );
 
     });
 
+    decreaseButton.addEventListener("click", function() {
 
-    document.getElementById("decreaseQuantity").addEventListener("click", () => {
+        normalizeQuantity();
 
         quantityInput.value = Math.max(
             1,
-            Number(quantityInput.value || 1) - 1
+            Number(quantityInput.value) - 1
         );
 
     });
 
+    quantityInput.addEventListener("change", normalizeQuantity);
 
-    quantityInput.addEventListener("change", () => {
-
-        quantityInput.value = Math.min(
-            99,
-            Math.max(1, Number(quantityInput.value) || 1)
-        );
-
-    });
-
-
-    // ADD TO CART
-
-    document.getElementById("detailAddCart").addEventListener("click", () => {
-
-        const quantity = Math.min(
-            99,
-            Math.max(1, Number(quantityInput.value) || 1)
-        );
-
-        addToCart(
-            selectedProduct.name,
-            selectedProduct.price,
-            quantity
-        );
-
-    });
-
-
-    // WISHLIST
-
-    document.getElementById("detailWishlist").addEventListener(
-        "click",
-        toggleWishlist
-    );
-
-    updateWishlistButton();
+    quantityInput.addEventListener("blur", normalizeQuantity);
 
 }
 
 
-// 5. WISHLIST
+// ==========================================
+// 7. PRODUCT ACTIONS
+// ==========================================
 
-function toggleWishlist() {
+function initializeProductActions() {
 
-    let wishlist = JSON.parse(
-        localStorage.getItem("techstoreWishlist")
-    ) || [];
+    const addCartButton = document.getElementById("detailAddCart");
 
-    const exists = wishlist.includes(selectedProduct.id);
+    const wishlistButton = document.getElementById("detailWishlist");
 
-    if (exists) {
+    const quantityInput = document.getElementById("productQuantity");
 
-        wishlist = wishlist.filter(
-            id => id !== selectedProduct.id
-        );
+    if (addCartButton) {
 
-    } else {
+        addCartButton.addEventListener("click", function() {
 
-        wishlist.push(selectedProduct.id);
+            if (!selectedProduct || typeof addToCart !== "function") {
+
+                console.error("Cart module is unavailable.");
+
+                return;
+
+            }
+
+            const quantity = Math.min(
+                99,
+                Math.max(
+                    1,
+                    Math.floor(Number(quantityInput.value) || 1)
+                )
+            );
+
+            addToCart(
+                selectedProduct.name,
+                selectedProduct.price,
+                quantity,
+                selectedProduct.id
+            );
+
+        });
 
     }
 
-    localStorage.setItem(
-        "techstoreWishlist",
-        JSON.stringify(wishlist)
-    );
+    if (wishlistButton) {
 
-    updateWishlistButton();
+        wishlistButton.addEventListener("click", function() {
+
+            if (!selectedProduct) return;
+
+            // Use the centralized wishlist module.
+            if (typeof toggleWishlist !== "function") {
+
+                console.error("Wishlist module is unavailable.");
+
+                return;
+
+            }
+
+            toggleWishlist(selectedProduct.id);
+
+            updateProductWishlistButton();
+
+        });
+
+    }
 
 }
 
 
-// UPDATE WISHLIST BUTTON
+// ==========================================
+// 8. UPDATE PRODUCT WISHLIST BUTTON
+// ==========================================
 
-function updateWishlistButton() {
+function updateProductWishlistButton() {
 
     if (!selectedProduct) return;
 
-    const wishlist = JSON.parse(
-        localStorage.getItem("techstoreWishlist")
-    ) || [];
-
     const button = document.getElementById("detailWishlist");
+
+    if (!button) return;
 
     const icon = button.querySelector("i");
 
-    const exists = wishlist.includes(selectedProduct.id);
+    const favorite =
+        typeof isFavorite === "function" &&
+        isFavorite(selectedProduct.id);
 
-    if (exists) {
+    if (icon) {
 
-        icon.className = "bi bi-heart-fill";
-
-        button.classList.add("wish-active");
-
-    } else {
-
-        icon.className = "bi bi-heart";
-
-        button.classList.remove("wish-active");
+        icon.className = favorite
+            ? "bi bi-heart-fill"
+            : "bi bi-heart";
 
     }
+
+    button.classList.toggle("wish-active", favorite);
+
+    button.setAttribute(
+        "aria-label",
+        favorite ? "Remove from wishlist" : "Add to wishlist"
+    );
+
+    button.setAttribute(
+        "aria-pressed",
+        String(favorite)
+    );
 
 }
 
 
-// 6. DISPLAY SPECIFICATIONS
+// ==========================================
+// 9. DISPLAY SPECIFICATIONS
+// ==========================================
 
 function displaySpecifications() {
 
     if (!selectedProduct) return;
 
+    const container = document.getElementById(
+        "productSpecifications"
+    );
+
+    if (!container) return;
+
     const details = productInformation[selectedProduct.id];
 
-    const container = document.getElementById("productSpecifications");
+    if (!details) {
+
+        container.innerHTML = "<p>Specifications unavailable.</p>";
+
+        return;
+
+    }
 
     container.innerHTML = Object.entries(details.specifications)
 
@@ -530,9 +671,9 @@ function displaySpecifications() {
 
             <div class="specification-row">
 
-                <span>${key}</span>
+                <span>${escapeDetailHTML(key)}</span>
 
-                <strong>${value}</strong>
+                <strong>${escapeDetailHTML(value)}</strong>
 
             </div>
 
@@ -543,11 +684,17 @@ function displaySpecifications() {
 }
 
 
-// 7. RELATED PRODUCTS
+// ==========================================
+// 10. RELATED PRODUCTS
+// ==========================================
 
 function displayRelatedProducts() {
 
     if (!selectedProduct) return;
+
+    const container = document.getElementById("relatedProducts");
+
+    if (!container) return;
 
     const related = products
 
@@ -557,8 +704,6 @@ function displayRelatedProducts() {
         )
 
         .slice(0, 3);
-
-    const container = document.getElementById("relatedProducts");
 
     if (related.length === 0) {
 
@@ -570,50 +715,63 @@ function displayRelatedProducts() {
 
     }
 
-    container.innerHTML = related.map(product => `
+    container.innerHTML = related.map(product => {
 
-        <div class="col-12 col-sm-6 col-lg-4">
+        const name = escapeDetailHTML(product.name);
+        const category = escapeDetailHTML(product.category);
+        const image = escapeDetailHTML(product.image);
 
-            <div class="product-card">
+        return `
 
-                <a href="product.html?id=${product.id}"
-                    class="related-product-image">
+            <div class="col-12 col-sm-6 col-lg-4">
 
-                    <img
-                        src="${product.image}"
-                        alt="${product.name}"
+                <div class="product-card">
+
+                    <a
+                        href="product.html?id=${encodeURIComponent(product.id)}"
+                        class="related-product-image"
                     >
 
-                </a>
+                        <img
+                            src="${image}"
+                            alt="${name}"
+                            loading="lazy"
+                        >
 
-                <div class="product-info">
+                    </a>
 
-                    <small>${product.category.toUpperCase()}</small>
+                    <div class="product-info">
 
-                    <h5>
+                        <small>${category.toUpperCase()}</small>
 
-                        <a href="product.html?id=${product.id}"
-                            class="product-title-link">
+                        <h5>
 
-                            ${product.name}
+                            <a
+                                href="product.html?id=${encodeURIComponent(product.id)}"
+                                class="product-title-link"
+                            >
+                                ${name}
+                            </a>
 
-                        </a>
+                        </h5>
 
-                    </h5>
+                        <div class="product-bottom">
 
-                    <div class="product-bottom">
+                            <strong>
+                                ${formatProductDetailPrice(product.price)}
+                            </strong>
 
-                        <strong>
-                            ${formatPrice(product.price)}
-                        </strong>
+                            <a
+                                href="product.html?id=${encodeURIComponent(product.id)}"
+                                class="add-btn related-view-btn"
+                                aria-label="View ${name}"
+                            >
 
-                        <a href="product.html?id=${product.id}"
-                            class="add-btn related-view-btn"
-                            aria-label="View product">
+                                <i class="bi bi-arrow-right"></i>
 
-                            <i class="bi bi-arrow-right"></i>
+                            </a>
 
-                        </a>
+                        </div>
 
                     </div>
 
@@ -621,16 +779,26 @@ function displayRelatedProducts() {
 
             </div>
 
-        </div>
+        `;
 
-    `).join("");
+    }).join("");
 
 }
 
 
-// 8. INITIALIZE PAGE
+// ==========================================
+// 11. INITIALIZE PRODUCT PAGE
+// ==========================================
 
-if (selectedProduct) {
+function initializeProductDetails() {
+
+    if (!selectedProduct) {
+
+        displayProductNotFound();
+
+        return;
+
+    }
 
     displayProduct();
 
@@ -638,8 +806,19 @@ if (selectedProduct) {
 
     displayRelatedProducts();
 
+    console.log("TechStore product details initialized.");
+
+}
+
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeProductDetails
+    );
+
 } else {
 
-    displayProduct();
+    initializeProductDetails();
 
 }

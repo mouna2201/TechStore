@@ -1,7 +1,11 @@
 
-// ============================================
-// TECHSTORE - PRODUCT FILTER SYSTEM
-// ============================================
+/* ==========================================
+   TECHSTORE - PRODUCT FILTER SYSTEM
+========================================== */
+
+"use strict";
+
+// 1. RÉCUPÉRATION DES ÉLÉMENTS HTML
 
 const productList = document.getElementById("productList");
 const searchInput = document.getElementById("searchInput");
@@ -10,61 +14,112 @@ const priceValue = document.getElementById("priceValue");
 const sortProducts = document.getElementById("sortProducts");
 const productCount = document.getElementById("productCount");
 const noProducts = document.getElementById("noProducts");
+const resetFiltersButton = document.getElementById("resetFilters");
 
+// 2. SÉCURISER LE HTML
 
-// 1. DISPLAY PRODUCTS
+function escapeProductHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+    });
+}
+
+// 3. FORMATER LES PRIX
+
+function formatShopPrice(price) {
+    const amount = Number(price);
+
+    if (!Number.isFinite(amount)) {
+        return "Price unavailable";
+    }
+
+    return amount.toLocaleString("en-US", {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3
+    }) + " DT";
+}
+
+// 4. AFFICHER LES PRODUITS
 
 function displayProducts(items) {
+    if (!productList) return;
 
     productList.innerHTML = "";
 
-    productCount.textContent = `Showing ${items.length} products`;
+    if (productCount) {
+        productCount.textContent =
+            `Showing ${items.length} product${items.length !== 1 ? "s" : ""}`;
+    }
 
-    noProducts.hidden = items.length !== 0;
+    if (noProducts) {
+        noProducts.hidden = items.length !== 0;
+    }
+
+    const fragment = document.createDocumentFragment();
 
     items.forEach(product => {
-
         const card = document.createElement("div");
 
         card.className = "col-12 col-sm-6 col-xl-4";
 
-        card.innerHTML = `
+        const safeName = escapeProductHTML(product.name);
+        const safeCategory = escapeProductHTML(product.category);
+        const safeImage = escapeProductHTML(product.image);
+        const safeBadge = escapeProductHTML(product.badge);
 
+        const favorite =
+            typeof isFavorite === "function" &&
+            isFavorite(product.id);
+
+        card.innerHTML = `
             <div class="product-card">
 
                 <div class="product-image">
 
                     ${product.badge ? `
                         <span class="product-tag">
-                            ${product.badge}
+                            ${safeBadge}
                         </span>
                     ` : ""}
 
-                    <a href="product.html?id=${product.id}">
-                        <img src="${product.image}"
-                            alt="${product.name}">
+                    <a href="product.html?id=${encodeURIComponent(product.id)}">
+                        <img
+                            src="${safeImage}"
+                            alt="${safeName}"
+                            loading="lazy"
+                        >
                     </a>
 
-                    <button class="favorite-btn"
+                    <button
+                        class="favorite-btn ${favorite ? "wish-active" : ""}"
                         type="button"
-                        aria-label="Add to favorites"
-                        data-product-id="${product.id}">
-
-                        <i class="bi bi-heart"></i>
-
+                        data-wishlist-id="${product.id}"
+                        aria-label="${favorite ? "Remove from wishlist" : "Add to wishlist"}"
+                        aria-pressed="${favorite}"
+                    >
+                        <i class="bi ${favorite ? "bi-heart-fill" : "bi-heart"}"></i>
                     </button>
 
                 </div>
 
-
                 <div class="product-info">
 
-                    <small>${product.category.toUpperCase()}</small>
+                    <small>${safeCategory.toUpperCase()}</small>
 
                     <h5>
-                        <a href="product.html?id=${product.id}"
-                            class="product-title-link">
-                            ${product.name}
+                        <a
+                            href="product.html?id=${encodeURIComponent(product.id)}"
+                            class="product-title-link"
+                        >
+                            ${safeName}
                         </a>
                     </h5>
 
@@ -76,19 +131,16 @@ function displayProducts(items) {
                     <div class="product-bottom">
 
                         <strong>
-                            ${product.price.toLocaleString("en-US", {
-                                minimumFractionDigits: 3,
-                                maximumFractionDigits: 3
-                            })} DT
+                            ${formatShopPrice(product.price)}
                         </strong>
 
-                        <button class="add-btn"
+                        <button
+                            class="add-btn"
                             type="button"
-                            aria-label="Add to cart"
-                            data-product-id="${product.id}">
-
+                            data-product-id="${product.id}"
+                            aria-label="Add ${safeName} to cart"
+                        >
                             <i class="bi bi-plus-lg"></i>
-
                         </button>
 
                     </div>
@@ -96,108 +148,24 @@ function displayProducts(items) {
                 </div>
 
             </div>
-
         `;
 
-        productList.appendChild(card);
-
+        fragment.appendChild(card);
     });
 
+    productList.appendChild(fragment);
 
-    // ADD TO CART EVENTS
-
-    productList.querySelectorAll(".add-btn").forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            const id = Number(button.dataset.productId);
-
-            const product = products.find(p => p.id === id);
-
-            if (product) {
-                addToCart(product.name, product.price);
-            }
-
-        });
-
-    });
-
-
-    // WISHLIST EVENTS
-
-    productList.querySelectorAll(".favorite-btn").forEach(button => {
-
-        const id = Number(button.dataset.productId);
-
-        updateFavoriteButton(button, id);
-
-        button.addEventListener("click", () => {
-
-            toggleProductWishlist(id);
-
-            updateFavoriteButton(button, id);
-
-        });
-
-    });
-
-}
-
-
-// 2. WISHLIST FUNCTIONS
-
-function toggleProductWishlist(id) {
-
-    let wishlist = JSON.parse(
-        localStorage.getItem("techstoreWishlist")
-    ) || [];
-
-    if (wishlist.includes(id)) {
-
-        wishlist = wishlist.filter(item => item !== id);
-
-    } else {
-
-        wishlist.push(id);
-
+    // Synchroniser les cœurs avec la wishlist.
+    if (typeof updateWishlistButtons === "function") {
+        updateWishlistButtons();
     }
-
-    localStorage.setItem(
-        "techstoreWishlist",
-        JSON.stringify(wishlist)
-    );
-
 }
 
-
-function updateFavoriteButton(button, id) {
-
-    const wishlist = JSON.parse(
-        localStorage.getItem("techstoreWishlist")
-    ) || [];
-
-    const icon = button.querySelector("i");
-
-    if (wishlist.includes(id)) {
-
-        icon.className = "bi bi-heart-fill";
-
-        button.classList.add("wish-active");
-
-    } else {
-
-        icon.className = "bi bi-heart";
-
-        button.classList.remove("wish-active");
-
-    }
-
-}
-
-
-// 3. FILTER AND SORT
+// 5. RECHERCHE, FILTRAGE ET TRI
 
 function filterAndSortProducts() {
+    if (!Array.isArray(products)) return;
+    if (!searchInput || !priceFilter || !sortProducts) return;
 
     const search = searchInput.value.toLowerCase().trim();
 
@@ -212,99 +180,141 @@ function filterAndSortProducts() {
     const maxPrice = Number(priceFilter.value);
 
     let filtered = products.filter(product => {
+        const productName = String(product.name || "").toLowerCase();
+        const productBrand = String(product.brand || "").toLowerCase();
+        const productCategory = String(product.category || "");
 
         const matchesSearch =
-            product.name.toLowerCase().includes(search) ||
-            product.brand.toLowerCase().includes(search);
+            productName.includes(search) ||
+            productBrand.includes(search) ||
+            productCategory.toLowerCase().includes(search);
 
         const matchesCategory =
             selectedCategory === "all" ||
-            product.category === selectedCategory;
+            productCategory === selectedCategory;
 
-        const matchesPrice = product.price <= maxPrice;
+        const matchesPrice = Number(product.price) <= maxPrice;
 
         return matchesSearch && matchesCategory && matchesPrice;
-
     });
-
 
     const sort = sortProducts.value;
 
     if (sort === "low") {
-
         filtered.sort((a, b) => a.price - b.price);
-
-    }
-
-    if (sort === "high") {
-
+    } else if (sort === "high") {
         filtered.sort((a, b) => b.price - a.price);
-
-    }
-
-    if (sort === "name") {
-
+    } else if (sort === "name") {
         filtered.sort((a, b) => a.name.localeCompare(b.name));
-
     }
 
     displayProducts(filtered);
-
 }
 
+// 6. GESTION DES CLICS : PANIER UNIQUEMENT
 
-// 4. SEARCH EVENT
+function handleShopClick(event) {
+    const cartButton = event.target.closest(".add-btn");
 
-searchInput.addEventListener("input", filterAndSortProducts);
+    if (!cartButton) return;
 
+    const productId = cartButton.dataset.productId;
 
-// 5. PRICE FILTER
+    const product = products.find(item =>
+        String(item.id) === String(productId)
+    );
 
-priceFilter.addEventListener("input", () => {
+    if (product && typeof addToCart === "function") {
+        addToCart(
+            product.name,
+            product.price,
+            1,
+            product.id
+        );
+    }
+}
 
-    priceValue.textContent =
-        Number(priceFilter.value).toLocaleString("en-US") + " DT";
+// 7. INITIALISATION DE LA BOUTIQUE
+
+function initializeShop() {
+    if (
+        !productList ||
+        !searchInput ||
+        !priceFilter ||
+        !sortProducts ||
+        !productCount ||
+        !noProducts ||
+        !Array.isArray(products)
+    ) {
+        console.warn("TechStore: Shop elements or products unavailable.");
+        return;
+    }
+
+    // Recherche.
+    searchInput.addEventListener("input", filterAndSortProducts);
+
+    // Prix.
+    priceFilter.addEventListener("input", function() {
+        if (priceValue) {
+            priceValue.textContent =
+                Number(priceFilter.value).toLocaleString("en-US") + " DT";
+        }
+
+        filterAndSortProducts();
+    });
+
+    // Tri.
+    sortProducts.addEventListener("change", filterAndSortProducts);
+
+    // Catégories.
+    document.querySelectorAll('input[name="category"]').forEach(input => {
+        input.addEventListener("change", filterAndSortProducts);
+    });
+
+    // Reset.
+    if (resetFiltersButton) {
+        resetFiltersButton.addEventListener("click", function() {
+            searchInput.value = "";
+
+            const allCategory = document.querySelector(
+                'input[name="category"][value="all"]'
+            );
+
+            if (allCategory) {
+                allCategory.checked = true;
+            }
+
+            priceFilter.value = priceFilter.max || 5000;
+
+            if (priceValue) {
+                priceValue.textContent =
+                    Number(priceFilter.value).toLocaleString("en-US") + " DT";
+            }
+
+            sortProducts.value = "default";
+
+            filterAndSortProducts();
+        });
+    }
+
+    // Un seul gestionnaire pour le panier.
+    // wishlist.js gère séparément les favoris.
+    productList.addEventListener("click", handleShopClick);
+
+    if (priceValue) {
+        priceValue.textContent =
+            Number(priceFilter.value).toLocaleString("en-US") + " DT";
+    }
 
     filterAndSortProducts();
 
-});
+    console.log("TechStore shop initialized successfully.");
+}
 
+// 8. LANCEMENT
 
-// 6. SORT EVENT
-
-sortProducts.addEventListener("change", filterAndSortProducts);
-
-
-// 7. CATEGORY EVENTS
-
-document.querySelectorAll('input[name="category"]').forEach(input => {
-
-    input.addEventListener("change", filterAndSortProducts);
-
-});
-
-
-// 8. RESET FILTERS
-
-document.getElementById("resetFilters").addEventListener("click", () => {
-
-    searchInput.value = "";
-
-    document.querySelector(
-        'input[name="category"][value="all"]'
-    ).checked = true;
-
-    priceFilter.value = 5000;
-
-    priceValue.textContent = "5000 DT";
-
-    sortProducts.value = "default";
-
-    filterAndSortProducts();
-
-});
-
-
-// 9. INITIALIZE SHOP PAGE
-
-filterAndSortProducts();
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeShop);
+} else {
+    initializeShop();
+}

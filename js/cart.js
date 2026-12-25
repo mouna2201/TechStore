@@ -1,53 +1,149 @@
 
-// ============================================
-// TECHSTORE - SHOPPING CART
-// ============================================
+/* ============================================
+   TECHSTORE - SHOPPING CART
+   Version corrigée et améliorée
+============================================ */
 
+"use strict";
 
+// ============================================
 // 1. RÉCUPÉRER LES ÉLÉMENTS HTML
-
-// On récupère les zones HTML dans lesquelles on va afficher
-// les produits et les différents prix.
+// ============================================
 
 const cartItemsContainer = document.getElementById("cartItems");
-
 const subtotalElement = document.getElementById("cartSubtotal");
-
 const shippingElement = document.getElementById("cartShipping");
-
 const totalElement = document.getElementById("cartTotal");
-
 const clearCartButton = document.getElementById("clearCartBtn");
-
 const checkoutButton = document.getElementById("checkoutBtn");
 
 
-// 2. FORMATER LES PRIX
+// ============================================
+// 2. SÉCURISER LE HTML
+// ============================================
 
-// Cette fonction transforme un nombre en prix tunisien.
-// Exemple : 3299 devient 3,299.000 DT.
+function escapeCartHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
 
-function formatPrice(price) {
-
-    return Number(price).toLocaleString("en-US", {
-        minimumFractionDigits: 3,
-        maximumFractionDigits: 3
-    }) + " DT";
-
+        return entities[character];
+    });
 }
 
 
-// 3. AFFICHER LES PRODUITS DU PANIER
+// ============================================
+// 3. FORMATER LES PRIX
+// ============================================
+
+function formatPrice(price) {
+    const amount = Number(price);
+
+    if (!Number.isFinite(amount)) {
+        return "0.000 DT";
+    }
+
+    return amount.toLocaleString("en-US", {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3
+    }) + " DT";
+}
+
+
+// ============================================
+// 4. RECHERCHER LES INFORMATIONS DU PRODUIT
+// ============================================
+
+function getCartProductInfo(cartProduct) {
+
+    if (!Array.isArray(products)) {
+        return null;
+    }
+
+    // Recherche prioritaire par ID.
+    if (cartProduct.id !== undefined && cartProduct.id !== null) {
+
+        const productById = products.find(item =>
+            String(item.id) === String(cartProduct.id)
+        );
+
+        if (productById) {
+            return productById;
+        }
+    }
+
+    // Compatibilité avec les anciens produits sans ID.
+    const productByName = products.find(item =>
+        String(item.name).toLowerCase() ===
+        String(cartProduct.name).toLowerCase()
+    );
+
+    return productByName || null;
+}
+
+
+// ============================================
+// 5. METTRE À JOUR LE RÉSUMÉ DU PANIER
+// ============================================
+
+function updateCartSummary() {
+
+    const subtotal = cart.reduce((total, product) => {
+
+        const price = Number(product.price) || 0;
+        const quantity = Number(product.quantity) || 0;
+
+        return total + (price * quantity);
+
+    }, 0);
+
+    // Livraison gratuite à partir de 500 DT.
+    const shipping = subtotal === 0 || subtotal >= 500
+        ? 0
+        : 8;
+
+    const total = subtotal + shipping;
+
+    if (subtotalElement) {
+        subtotalElement.textContent = formatPrice(subtotal);
+    }
+
+    if (shippingElement) {
+        shippingElement.textContent = formatPrice(shipping);
+    }
+
+    if (totalElement) {
+        totalElement.textContent = formatPrice(total);
+    }
+
+    // Actualiser le compteur de la navbar.
+    if (typeof updateCartCount === "function") {
+        updateCartCount();
+    }
+}
+
+
+// ============================================
+// 6. AFFICHER LES PRODUITS DU PANIER
+// ============================================
 
 function displayCart() {
 
-    // On vide d'abord le contenu HTML précédent.
+    if (!cartItemsContainer) {
+        console.error("Cart container not found.");
+        return;
+    }
+
     cartItemsContainer.innerHTML = "";
 
-    // On vérifie si le panier est vide.
-    if (cart.length === 0) {
+    // Vérifier si le panier est vide.
+    if (!Array.isArray(cart) || cart.length === 0) {
 
-        // Message affiché lorsque le panier ne contient aucun produit.
         cartItemsContainer.innerHTML = `
             <div class="empty-cart">
                 <h3>Your cart is empty</h3>
@@ -60,288 +156,229 @@ function displayCart() {
             </div>
         `;
 
-        // On actualise les prix à zéro.
         updateCartSummary();
 
-        // On désactive le bouton Checkout.
-        checkoutButton.classList.add("disabled");
+        if (checkoutButton) {
+            checkoutButton.classList.add("disabled");
+            checkoutButton.setAttribute("aria-disabled", "true");
+            checkoutButton.style.pointerEvents = "none";
+        }
 
-        checkoutButton.setAttribute("aria-disabled", "true");
+        if (clearCartButton) {
+            clearCartButton.style.display = "none";
+        }
 
-        checkoutButton.style.pointerEvents = "none";
-
-        // On masque le bouton Clear Cart.
-        clearCartButton.style.display = "none";
-
-        // On arrête la fonction ici.
         return;
     }
 
+    // Réactiver Checkout.
+    if (checkoutButton) {
+        checkoutButton.classList.remove("disabled");
+        checkoutButton.removeAttribute("aria-disabled");
+        checkoutButton.style.pointerEvents = "auto";
+    }
 
-    // Si le panier contient des produits, on réactive Checkout.
-    checkoutButton.classList.remove("disabled");
+    // Afficher Clear Cart.
+    if (clearCartButton) {
+        clearCartButton.style.display = "inline-block";
+    }
 
-    checkoutButton.removeAttribute("aria-disabled");
-
-    checkoutButton.style.pointerEvents = "auto";
-
-    // On affiche le bouton Clear Cart.
-    clearCartButton.style.display = "inline-block";
-
-
-    // 4. PARCOURIR LES PRODUITS
-
-    // forEach permet de parcourir chaque produit du tableau cart.
-    // product représente le produit actuel.
+    // Créer les lignes du panier.
+    const fragment = document.createDocumentFragment();
 
     cart.forEach((product, index) => {
 
-        // On recherche les informations du produit dans products.js.
-        // Cela permet de récupérer son image et sa catégorie.
+        // Récupérer les informations du catalogue.
+        const productInfo = getCartProductInfo(product);
 
-        const productInfo = products.find(
-            item => item.name === product.name
-        );
-
-        // Si le produit est trouvé, on utilise son image.
-        // Sinon, on affiche une image de remplacement.
-
-        const productImage = productInfo
+        // Récupérer l'image.
+        const productImage = productInfo && productInfo.image
             ? productInfo.image
-            : "https://placehold.co/150x150?text=Product";
+            : "images/products/default-product.png";
 
+        // Sécuriser les données.
+        const safeName = escapeCartHTML(product.name);
+        const safeImage = escapeCartHTML(productImage);
 
-        // Calcul du prix total de cette ligne.
-        // Exemple : 2 produits à 100 DT = 200 DT.
+        const price = Number(product.price) || 0;
+        const quantity = Math.max(1, Number(product.quantity) || 1);
 
-        const lineTotal = product.price * product.quantity;
+        const lineTotal = price * quantity;
 
+        const item = document.createElement("div");
 
-        // 5. CRÉER LE HTML DU PRODUIT
+        item.className = "cart-item";
 
-        const productHTML = `
+        item.innerHTML = `
+            <img
+                src="${safeImage}"
+                alt="${safeName}"
+                class="cart-product-image"
+                loading="lazy"
+                onerror="this.onerror=null; this.src='images/products/default-product.png';"
+            >
 
-            <div class="cart-item">
+            <div class="cart-product-info">
 
-                <!-- Image du produit -->
-                <img
-                    src="${productImage}"
-                    alt="${product.name}"
-                    class="cart-product-image"
-                >
+                <h3>${safeName}</h3>
 
-                <!-- Informations du produit -->
-                <div class="cart-product-info">
+                <p>${formatPrice(price)} / unit</p>
 
-                    <h3>${product.name}</h3>
+                <strong>${formatPrice(lineTotal)}</strong>
 
-                    <p>${formatPrice(product.price)} / unit</p>
+            </div>
 
-                    <strong>${formatPrice(lineTotal)}</strong>
+            <div class="cart-quantity">
 
-                </div>
-
-
-                <!-- Contrôle de la quantité -->
-                <div class="cart-quantity">
-
-                    <!-- Bouton pour diminuer la quantité -->
-                    <button
-                        class="quantity-btn"
-                        data-action="decrease"
-                        data-index="${index}"
-                        aria-label="Decrease quantity"
-                    >
-                        −
-                    </button>
-
-                    <!-- Quantité actuelle -->
-                    <span>${product.quantity}</span>
-
-                    <!-- Bouton pour augmenter la quantité -->
-                    <button
-                        class="quantity-btn"
-                        data-action="increase"
-                        data-index="${index}"
-                        aria-label="Increase quantity"
-                    >
-                        +
-                    </button>
-
-                </div>
-
-
-                <!-- Bouton de suppression -->
                 <button
-                    class="remove-btn"
-                    data-action="remove"
+                    class="quantity-btn"
+                    type="button"
+                    data-action="decrease"
                     data-index="${index}"
+                    aria-label="Decrease quantity"
                 >
-                    Remove
+                    −
+                </button>
+
+                <span>${quantity}</span>
+
+                <button
+                    class="quantity-btn"
+                    type="button"
+                    data-action="increase"
+                    data-index="${index}"
+                    aria-label="Increase quantity"
+                >
+                    +
                 </button>
 
             </div>
 
+            <button
+                class="remove-btn"
+                type="button"
+                data-action="remove"
+                data-index="${index}"
+            >
+                Remove
+            </button>
         `;
 
-
-        // On ajoute le HTML du produit dans la page.
-        cartItemsContainer.innerHTML += productHTML;
+        fragment.appendChild(item);
 
     });
 
+    cartItemsContainer.appendChild(fragment);
 
-    // 6. ACTUALISER LE RÉSUMÉ DES PRIX
-
+    // Actualiser les prix.
     updateCartSummary();
-
 }
 
 
-// 7. CALCULER LE SOUS-TOTAL, LA LIVRAISON ET LE TOTAL
+// ============================================
+// 7. GÉRER LES BOUTONS DU PANIER
+// ============================================
 
-function updateCartSummary() {
+if (cartItemsContainer) {
 
-    // reduce() additionne les prix de tous les produits.
-    // Chaque prix est multiplié par sa quantité.
+    cartItemsContainer.addEventListener("click", function(event) {
 
-    const subtotal = cart.reduce((total, product) => {
+        const button = event.target.closest("button[data-action]");
 
-        return total + (product.price * product.quantity);
+        if (!button) return;
 
-    }, 0);
+        const action = button.dataset.action;
+        const index = Number(button.dataset.index);
 
-
-    // Règle de livraison choisie pour notre projet :
-    // livraison gratuite à partir de 500 DT.
-    // Sinon, les frais sont de 8 DT.
-
-    // Il s'agit d'une règle de démonstration académique.
-
-    const shipping = subtotal === 0 || subtotal >= 500
-        ? 0
-        : 8;
-
-
-    // Calcul du prix final.
-    const total = subtotal + shipping;
-
-
-    // Afficher les prix dans les éléments HTML.
-
-    subtotalElement.textContent = formatPrice(subtotal);
-
-    shippingElement.textContent = formatPrice(shipping);
-
-    totalElement.textContent = formatPrice(total);
-
-
-    // Mettre à jour le compteur dans la navbar.
-    updateCartCount();
-
-}
-
-
-// 8. GÉRER LES BOUTONS DU PANIER
-
-// On utilise un seul écouteur d'événement sur le conteneur.
-// Cela fonctionne même lorsque les boutons sont créés dynamiquement.
-
-cartItemsContainer.addEventListener("click", function(event) {
-
-    // On vérifie si l'utilisateur a cliqué sur un bouton d'action.
-    const button = event.target.closest("button[data-action]");
-
-    // Si le clic ne concerne pas un bouton, on arrête.
-    if (!button) {
-        return;
-    }
-
-    // On récupère l'action et l'index du produit.
-    const action = button.dataset.action;
-
-    const index = Number(button.dataset.index);
-
-
-    // On vérifie que l'index correspond à un produit existant.
-    if (!Number.isInteger(index) || !cart[index]) {
-        return;
-    }
-
-
-    // ACTION 1 : AUGMENTER LA QUANTITÉ
-
-    if (action === "increase") {
-
-        // On limite la quantité à 99.
-        if (cart[index].quantity < 99) {
-            cart[index].quantity++;
+        if (!Number.isInteger(index) || !cart[index]) {
+            return;
         }
 
-    }
+        // AUGMENTER LA QUANTITÉ.
+        if (action === "increase") {
 
+            if (cart[index].quantity < 99) {
+                cart[index].quantity++;
+            }
 
-    // ACTION 2 : DIMINUER LA QUANTITÉ
-
-    else if (action === "decrease") {
-
-        // On ne permet pas une quantité inférieure à 1.
-        if (cart[index].quantity > 1) {
-            cart[index].quantity--;
         }
 
-    }
+        // DIMINUER LA QUANTITÉ.
+        else if (action === "decrease") {
 
+            if (cart[index].quantity > 1) {
+                cart[index].quantity--;
+            }
 
-    // ACTION 3 : SUPPRIMER UN PRODUIT
+        }
 
-    else if (action === "remove") {
+        // SUPPRIMER UN PRODUIT.
+        else if (action === "remove") {
 
-        // splice() supprime un élément du tableau.
-        // 1 signifie qu'on supprime un seul produit.
+            cart.splice(index, 1);
 
-        cart.splice(index, 1);
+        }
 
-    }
+        // Sauvegarder.
+        if (typeof saveCart === "function") {
+            saveCart();
+        }
 
-
-    // On sauvegarde les changements dans localStorage.
-    saveCart();
-
-    // On réaffiche le panier avec les nouvelles informations.
-    displayCart();
-
-});
-
-
-// 9. VIDER COMPLÈTEMENT LE PANIER
-
-clearCartButton.addEventListener("click", function() {
-
-    // Demander confirmation avant la suppression.
-    const confirmation = confirm(
-        "Are you sure you want to clear your cart?"
-    );
-
-    // Si l'utilisateur confirme, on vide le tableau.
-    if (confirmation) {
-
-        cart = [];
-
-        // Sauvegarder le panier vide.
-        saveCart();
-
-        // Réafficher la page.
+        // Actualiser l'affichage.
         displayCart();
 
+    });
+
+}
+
+
+// ============================================
+// 8. VIDER COMPLÈTEMENT LE PANIER
+// ============================================
+
+if (clearCartButton) {
+
+    clearCartButton.addEventListener("click", function() {
+
+        const confirmation = confirm(
+            "Are you sure you want to clear your cart?"
+        );
+
+        if (confirmation) {
+
+            cart = [];
+
+            if (typeof saveCart === "function") {
+                saveCart();
+            }
+
+            displayCart();
+
+        }
+
+    });
+
+}
+
+
+// ============================================
+// 9. INITIALISER LA PAGE
+// ============================================
+
+function initializeCart() {
+
+    if (typeof cart === "undefined") {
+        console.error("Cart data is unavailable. Check main.js.");
+        return;
     }
 
-});
+    displayCart();
 
+    console.log("TechStore cart initialized successfully.");
+}
 
-// 10. INITIALISER LA PAGE
-
-// Cette fonction s'exécute au chargement de la page.
-// Elle affiche immédiatement les produits enregistrés.
-
-displayCart();
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeCart);
+} else {
+    initializeCart();
+}
