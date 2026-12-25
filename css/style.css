@@ -554,3 +554,148 @@ a {
         padding: 14px;
     }
 }
+
+
+/* ==============================
+   SHOP PAGE
+============================== */
+
+.shop-header {
+    background: linear-gradient(120deg, #080B12, #15264A);
+    padding: 75px 0;
+    color: white;
+}
+
+.shop-header h1 {
+    font-size: 45px;
+    font-weight: 800;
+    margin-top: 15px;
+}
+
+.shop-header h1 span {
+    color: #6490FF;
+}
+
+.shop-header p {
+    color: #AAB1C0;
+    font-size: 14px;
+}
+
+.shop-section {
+    padding: 70px 0;
+    background: #F5F7FA;
+}
+
+.filter-sidebar {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #E8ECF2;
+    position: sticky;
+    top: 20px;
+}
+
+.filter-sidebar h4 {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 25px;
+}
+
+.filter-group {
+    margin-bottom: 28px;
+}
+
+.filter-group h6 {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.filter-group label {
+    display: block;
+    font-size: 12px;
+    color: #667085;
+    margin: 12px 0;
+    cursor: pointer;
+}
+
+.filter-group input[type="radio"] {
+    margin-right: 8px;
+    accent-color: #3867FF;
+}
+
+.filter-group .form-control {
+    font-size: 12px;
+    padding: 11px;
+}
+
+.filter-group .form-range {
+    accent-color: #3867FF;
+}
+
+.filter-group p {
+    font-size: 12px;
+    color: #667085;
+}
+
+.reset-btn {
+    width: 100%;
+    background: #101828;
+    color: white;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.shop-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.shop-toolbar p {
+    font-size: 13px;
+    color: #667085;
+    margin: 0;
+}
+
+.shop-toolbar select {
+    width: 200px;
+    font-size: 12px;
+    padding: 10px;
+}
+
+.no-products {
+    text-align: center;
+    padding: 70px 15px;
+    color: #667085;
+}
+
+.no-products i {
+    font-size: 40px;
+    color: #3867FF;
+}
+
+.no-products h4 {
+    color: #101828;
+    margin-top: 15px;
+}
+
+@media(max-width: 576px) {
+    .shop-header h1 {
+        font-size: 34px;
+    }
+
+    .shop-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .shop-toolbar select {
+        width: 100%;
+    }
+}
