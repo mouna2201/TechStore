@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TechStore | Contact</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .contact-header { background: #101828; color: white; text-align: center; padding: 60px 0; }
+        .contact-section { padding: 60px 0; }
+        .contact-grey { background: #F5F7FA; }
+        .contact-section h2 { font-size: 28px; font-weight: 800; margin: 12px 0 22px; }
+        .contact-narrow { max-width: 720px; }
+        .contact-card { height: 100%; background: white; border: 1px solid #E8ECF2; border-radius: 12px; padding: 26px 16px; }
+        .contact-card i { font-size: 32px; color: #3867FF; }
+        .contact-card h5 { font-size: 15px; font-weight: 700; margin: 12px 0 6px; }
+        .contact-card p { color: #667085; font-size: 13px; }
+        .contact-form label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .contact-form input, .contact-form select, .contact-form textarea { width: 100%; border: 1px solid #D0D5DD; border-radius: 7px; padding: 12px; margin-bottom: 18px; }
+        .btn-primary-custom { border: none; }
+        details { background: white; border: 1px solid #E8ECF2; border-radius: 8px; padding: 16px; margin-bottom: 10px; }
+        summary { font-size: 14px; font-weight: 700; cursor: pointer; }
+        details p { color: #667085; font-size: 13px; margin-top: 10px; }
+        .contact-socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+        .contact-socials a { border: 1px solid #E8ECF2; border-radius: 7px; padding: 12px 20px; color: #101828; font-weight: 600; font-size: 13px; }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark custom-navbar">
+        <div class="container">
+
+            <a class="navbar-brand" href="index.html">
+                TECH<span>STORE.</span>
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navbarMenu"
+                aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarMenu">
+
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="shop.html">Shop</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="compare.html">Compare</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="about.html">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="contact.html">Contact</a>
+                    </li>
+                </ul>
+
+                <div class="nav-actions">
+                    <a href="shop.html" aria-label="Search"><i class="bi bi-search"></i></a>
+                    <a href="cart.html" aria-label="Shopping cart">
+                        <i class="bi bi-bag"></i>
+                        <span class="cart-count" id="cartCount">0</span>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </nav>
+
+    <!-- PAGE HEADER -->
+    <header class="contact-header">
+        <div class="container">
+            <span class="section-label">GET IN TOUCH</span>
+            <h1>Contact Us</h1>
+            <p>Our team is here to answer your questions.</p>
+        </div>
+    </header>
+
+    <!-- CONTACT CONTENT -->
+    <main>
+
+        <!-- CUSTOMER SUPPORT -->
+        <section class="contact-section contact-grey">
+            <div class="container text-center">
+                <span class="section-label">CUSTOMER SUPPORT</span>
+                <h2>How can we help?</h2>
+                <div class="row g-4 mt-2">
+                    <div class="col-12 col-md-4">
+                        <div class="contact-card">
+                            <i class="bi bi-envelope"></i>
+                            <h5>Email</h5>
+                            <p>support@techstore.example</p>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="contact-card">
+                            <i class="bi bi-telephone"></i>
+                            <h5>Phone</h5>
+                            <p>+216 00 000 000</p>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="contact-card">
+                            <i class="bi bi-clock"></i>
+                            <h5>Availability</h5>
+                            <p>24/7 customer support</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTACT FORM -->
+        <section class="contact-section">
+            <div class="container contact-narrow">
+                <span class="section-label">WRITE TO US</span>
+                <h2>Send a Message</h2>
+
+                <form class="contact-form"
+                    onsubmit="alert('Thank you! Your message has been received.'); this.reset(); return false;">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" required>
+
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required>
+
+                    <label for="subject">Subject</label>
+                    <select id="subject" required>
+                        <option value="">Choose a subject</option>
+                        <option>Product question</option>
+                        <option>Order</option>
+                        <option>Technical support</option>
+                        <option>Other</option>
+                    </select>
+
+                    <label for="message">Message</label>
+                    <textarea id="message" rows="5" required></textarea>
+
+                    <button type="submit" class="btn-primary-custom">Send Message</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="contact-section contact-grey">
+            <div class="container contact-narrow">
+                <span class="section-label">FAQ</span>
+                <h2>Frequently Asked Questions</h2>
+                <details>
+                    <summary>How can I order a product?</summary>
+                    <p>Click the Add to cart button, then open your cart to review your selection.</p>
+                </details>
+                <details>
+                    <summary>In which currency are prices shown?</summary>
+                    <p>All prices are displayed in Tunisian dinars (DT).</p>
+                </details>
+                <details>
+                    <summary>Can I compare two devices?</summary>
+                    <p>Yes, visit our <a href="compare.html">Compare page</a>.</p>
+                </details>
+                <details>
+                    <summary>How can I contact customer support?</summary>
+                    <p>Use the form on this page, send us an email or call us.</p>
+                </details>
+            </div>
+        </section>
+
+        <!-- SOCIAL MEDIA -->
+        <section class="contact-section">
+            <div class="container text-center">
+                <span class="section-label">SOCIAL MEDIA</span>
+                <h2>Follow TechStore</h2>
+                <div class="contact-socials">
+                    <a href="https://www.instagram.com" target="_blank" rel="noopener">
+                        <i class="bi bi-instagram"></i> Instagram
+                    </a>
+                    <a href="https://www.facebook.com" target="_blank" rel="noopener">
+                        <i class="bi bi-facebook"></i> Facebook
+                    </a>
+                    <a href="https://www.linkedin.com" target="_blank" rel="noopener">
+                        <i class="bi bi-linkedin"></i> LinkedIn
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <div class="row g-4">
+
+                <div class="col-lg-5">
+                    <a class="navbar-brand" href="index.html">
+                        TECH<span>STORE.</span>
+                    </a>
+                    <p class="footer-description">
+                        Your destination for premium electronics
+                        and next-generation technology.
+                    </p>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h6>Quick Links</h6>
+                    <a href="shop.html">Shop</a>
+                    <a href="about.html">About Us</a>
+                    <a href="contact.html">Contact</a>
+                </div>
+
+                <div class="col-6 col-lg-4">
+                    <h6>Follow Us</h6>
+                    <div class="social-links">
+                        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                        <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                    </div>
+                    <p class="footer-currency">Prices displayed in TND (DT)</p>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+                © 2026 TechStore. Academic project.
+                All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Custom JS -->
+    <script src="js/main.js"></script>
+
+</body>
+</html>
