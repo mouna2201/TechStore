@@ -1,15 +1,23 @@
 
-// =================================
+// ============================================
 // TECHSTORE - MAIN JAVASCRIPT
-// =================================
+// ============================================
 
-// Retrieve cart from browser storage
-let cart = JSON.parse(localStorage.getItem("techstoreCart")) || [];
 
-// Update cart counter
+// 1. INITIALIZE CART
+
+let cart = JSON.parse(
+    localStorage.getItem("techstoreCart")
+) || [];
+
+
+// 2. UPDATE CART COUNTER
+
 function updateCartCount() {
+
     const totalItems = cart.reduce(
-        (total, product) => total + product.quantity, 0
+        (total, product) => total + product.quantity,
+        0
     );
 
     const counter = document.getElementById("cartCount");
@@ -17,37 +25,67 @@ function updateCartCount() {
     if (counter) {
         counter.textContent = totalItems;
     }
+
 }
 
-// Add product to cart
-function addToCart(name, price) {
+
+// 3. SAVE CART
+
+function saveCart() {
+
+    localStorage.setItem(
+        "techstoreCart",
+        JSON.stringify(cart)
+    );
+
+    updateCartCount();
+
+}
+
+
+// 4. ADD PRODUCT TO CART
+
+function addToCart(name, price, quantity = 1) {
+
+    quantity = Math.max(1, Math.min(99, Number(quantity) || 1));
 
     const existingProduct = cart.find(
         product => product.name === name
     );
 
     if (existingProduct) {
-        existingProduct.quantity++;
+
+        existingProduct.quantity += quantity;
+
     } else {
+
         cart.push({
+
             name: name,
-            price: price,
-            quantity: 1
+            price: Number(price),
+            quantity: quantity
+
         });
+
     }
 
-    localStorage.setItem("techstoreCart", JSON.stringify(cart));
+    saveCart();
 
-    updateCartCount();
+    alert(
+        quantity + " x " + name + " added to your cart!"
+    );
 
-    alert(name + " added to your cart!");
 }
 
-// Newsletter
+
+// 5. NEWSLETTER
+
 const newsletterForm = document.getElementById("newsletterForm");
 
 if (newsletterForm) {
+
     newsletterForm.addEventListener("submit", function(event) {
+
         event.preventDefault();
 
         const email = document.getElementById("newsletterEmail").value;
@@ -55,8 +93,12 @@ if (newsletterForm) {
         alert("Thank you for subscribing: " + email);
 
         newsletterForm.reset();
+
     });
+
 }
 
-// Initialize
+
+// 6. INITIALIZE
+
 updateCartCount();
